@@ -34,6 +34,7 @@ class CalculatorController extends Controller
             'categories' => ['required', 'array', 'min:1'],
             'categories.*' => [Rule::in(array_keys(CarbonCalculator::CATEGORIES))],
             'household_size' => ['required', 'integer', 'between:1,20'],
+            'country' => ['required', Rule::in(array_keys(CarbonCalculator::COUNTRIES))],
             // household energy (per month)
             'electricity_kwh' => ['nullable', 'numeric', 'between:0,100000'],
             'green_energy_percent' => ['nullable', 'numeric', 'between:0,100'],
@@ -77,6 +78,7 @@ class CalculatorController extends Controller
             'calc' => $calculation,
             'labels' => CarbonCalculator::CATEGORIES,
             'worldAverage' => CarbonCalculator::WORLD_AVERAGE_PER_PERSON,
+            'country' => CarbonCalculator::country($calculation->inputs),
             'rating' => $this->calculator->rating($calculation->total_kg / $calculation->household_size),
         ]);
     }

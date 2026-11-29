@@ -4,7 +4,7 @@ namespace App\Services;
 
 /**
  * All results are kg CO2e per year for the whole household.
- * Factors are rounded public averages (IEA, UK DEFRA 2023, US EPA calculator) — adjust for your country.
+ * Factors are rounded public averages (IEA, Ember, UK DEFRA 2023, US EPA). Country-specific ones are in COUNTRIES.
  */
 class CarbonCalculator
 {
@@ -14,12 +14,25 @@ class CarbonCalculator
         'others' => 'Shopping & waste',
     ];
 
-    public const ELECTRICITY_KWH = 0.475;   // kg per kWh, world grid average (IEA)
+    // Factors that differ by country. 'world' is also the fallback for results saved before country existed.
+    // electricity: kg per kWh · diesel: kg per litre · motorbike: kg per km · average: kg CO2 per person per year
+    public const COUNTRIES = [
+        'id' => ['label' => 'Indonesia', 'electricity' => 0.68,  // Ember 2023 national grid
+            'diesel' => 1.74,     // Biosolar B35: only the 65% fossil part counts (2.68 × 0.65)
+            'motorbike' => 0.058, // 110–150 cc bike at ~40 km/L petrol (2.31 / 40)
+            'average' => 2600],   // Our World in Data / World Economics 2023
+        'uk' => ['label' => 'United Kingdom', 'electricity' => 0.207, // DEFRA 2023
+            'diesel' => 2.68, 'motorbike' => 0.114, 'average' => 4400],
+        'us' => ['label' => 'United States', 'electricity' => 0.373,  // EPA eGRID 2022 (823 lb/MWh)
+            'diesel' => 2.68, 'motorbike' => 0.114, 'average' => 14300],
+        'world' => ['label' => 'Other country (world average)', 'electricity' => 0.475, // IEA world grid average
+            'diesel' => 2.68, 'motorbike' => 0.114, 'average' => 4700],
+    ];
+
     public const NATURAL_GAS_M3 = 2.02;     // kg per m³ (DEFRA)
     public const LPG_KG = 2.94;             // kg per kg of LPG (DEFRA)
-    public const FUEL_LITRE = ['petrol' => 2.31, 'diesel' => 2.68]; // kg CO2 per litre
+    public const FUEL_LITRE = ['petrol' => 2.31, 'diesel' => 2.68]; // kg CO2 per litre; diesel is overridden per country
     public const NON_CO2_FACTOR = 100 / 95; // EPA: CO2 is ~95% of vehicle GHG emissions
-    public const MOTORBIKE_KM = 0.114;      // kg per km (DEFRA)
     public const BUS_KM = 0.105;            // kg per passenger-km (DEFRA)
     public const TRAIN_KM = 0.035;          // kg per passenger-km (DEFRA)
     public const FLIGHT_HOUR = 90;          // kg per passenger flight hour
@@ -68,7 +81,7 @@ class CarbonCalculator
         $people = $in['household_size'];
 
         if (in_array('household', $in['categories'], true)) {
-            $electricity = ($in['electricity_kwh'] ?? 0) * 12 * self::ELECTRICITY_KWH
+            $electricity = ($in['electricity_kwh'] ?? 0) * 12 * self::country($in)['electricity']
                 * (1 - ($in['green_energy_percent'] ?? 0) / 100);
             $result['household'] = $electricity
                 + ($in['natural_gas_m3'] ?? 0) * 12 * self::NATURAL_GAS_M3
@@ -77,7 +90,7 @@ class CarbonCalculator
 
         if (in_array('transport', $in['categories'], true)) {
             $result['transport'] = $this->carYearly($in)
-                + ($in['motorbike_km_week'] ?? 0) * 52 * self::MOTORBIKE_KM
+                + ($in['motorbike_km_week'] ?? 0) * 52 * self::country($in)['motorbike']
                 + ($in['bus_km_week'] ?? 0) * 52 * self::BUS_KM
                 + ($in['train_km_week'] ?? 0) * 52 * self::TRAIN_KM
                 + ($in['flight_hours_year'] ?? 0) * self::FLIGHT_HOUR;
@@ -105,7 +118,7 @@ class CarbonCalculator
         $cats = $in['categories'];
 
         if (in_array('household', $cats, true)) {
-            $electricity = ($in['electricity_kwh'] ?? 0) * 12 * self::ELECTRICITY_KWH;
+            $electricity = ($in['electricity_kwh'] ?? 0) * 12 * self::country($in)['electricity'];
             $green = ($in['green_energy_percent'] ?? 0) / 100;
             $add('Switch to LED bulbs and unplug idle devices',
                 'Lighting and standby power are about 10% of a typical electricity bill.',
@@ -157,7 +170,15 @@ class CarbonCalculator
             return 0;
         }
 
-        return $in['car_km_week'] * 52 / $kmPerLitre
-            * self::FUEL_LITRE[$in['car_fuel'] ?? 'petrol'] * self::NON_CO2_FACTOR;
+        $fuel = $in['car_fuel'] ?? 'petrol';
+        $perLitre = $fuel === 'diesel' ? self::country($in)['diesel'] : self::FUEL_LITRE[$fuel];
+
+        return $in['car_km_week'] * 52 / $kmPerLitre * $perLitre * self::NON_CO2_FACTOR;
+    }
+
+    /** @return array{label: string, electricity: float, diesel: float, motorbike: float, average: int} */
+    public static function country(array $in): array
+    {
+        return self::COUNTRIES[$in['country'] ?? 'world'];
     }
 }

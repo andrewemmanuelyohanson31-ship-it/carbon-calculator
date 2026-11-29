@@ -15,6 +15,16 @@
         <fieldset class="card">
             <legend>General</legend>
             <x-field name="household_size" label="People living in your home" step="1" min="1" max="20" value="1" />
+            <div class="field">
+                <label for="country">Country</label>
+                <select id="country" name="country" required>
+                    @foreach (\App\Services\CarbonCalculator::COUNTRIES as $code => $country)
+                        <option value="{{ $code }}" @selected(old('country', 'id') === $code)>{{ $country['label'] }}</option>
+                    @endforeach
+                </select>
+                <small>Sets the electricity, diesel and motorbike factors and the national average.</small>
+                @error('country') <p class="error">{{ $message }}</p> @enderror
+            </div>
         </fieldset>
 
         @if (in_array('household', $chosen))

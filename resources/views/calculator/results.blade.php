@@ -20,6 +20,9 @@
             <span>Per person ({{ $calc->household_size }} {{ Str::plural('person', $calc->household_size) }})</span>
             <strong>{{ number_format($perPerson / 1000, 2) }} t</strong>
             <small>{{ number_format($vsAverage) }}% of the world average ({{ $worldAverage / 1000 }} t)</small>
+            @if ($country['average'] !== $worldAverage)
+                <small>{{ number_format($perPerson / $country['average'] * 100) }}% of the {{ $country['label'] }} average ({{ $country['average'] / 1000 }} t)</small>
+            @endif
         </div>
     </div>
 
@@ -37,7 +40,7 @@
             <div class="bar-row">
                 <div class="bar-label">
                     <span>{{ $labels[$category] }}</span>
-                    <span>{{ number_format($kg) }} kg · {{ round($share) }}%</span>
+                    <span>{{ number_format($kg / 1000, 2) }} t · {{ round($share) }}%</span>
                 </div>
                 <div class="bar"><div style="width: {{ $share }}%"></div></div>
             </div>

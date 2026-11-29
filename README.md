@@ -142,15 +142,27 @@ Storing the inputs and breakdown as JSON means new questions can be added withou
 ## Calculation method
 
 Results are **kg CO₂e per year for the whole household**. Monthly and weekly inputs are multiplied
-to a year (×12, ×52). The emission factors are rounded public averages:
+to a year (×12, ×52). The emission factors are rounded public averages.
+
+### Country-specific factors
+
+The user picks a country on the form: **Indonesia**, **United Kingdom**, **United States** or
+**Other country** (world averages). The country sets these factors and the national average shown on the results page:
+
+| Factor | Indonesia | United Kingdom | United States | Other (world) |
+|---|---|---|---|---|
+| Electricity (kg / kWh) | 0.68 (Ember 2023) | 0.207 (DEFRA 2023) | 0.373 (EPA eGRID 2022) | 0.475 (IEA) |
+| Diesel (kg / L) | 1.74 (Biosolar B35: only the 65% fossil part counts) | 2.68 | 2.68 | 2.68 |
+| Motorbike (kg / km) | 0.058 (110–150 cc bike at ~40 km/L) | 0.114 (DEFRA) | 0.114 | 0.114 |
+| National average (t CO₂ / person / yr) | 2.6 | 4.4 | 14.3 | 4.7 (world) |
+
+### Shared factors
 
 | Activity | Factor | Source |
 |---|---|---|
-| Electricity | 0.475 kg / kWh (minus the green-energy share) | IEA world grid average |
 | Natural gas | 2.02 kg / m³ | UK DEFRA 2023 |
 | LPG | 2.94 kg / kg | UK DEFRA 2023 |
-| Car fuel | 2.31 kg / L petrol, 2.68 kg / L diesel, × 100/95 for non-CO₂ gases | US EPA |
-| Motorbike | 0.114 kg / km | UK DEFRA 2023 |
+| Petrol | 2.31 kg / L, × 100/95 for non-CO₂ gases (diesel too) | US EPA |
 | Bus / train | 0.105 / 0.035 kg / passenger-km | UK DEFRA 2023 |
 | Flights | 90 kg / passenger flight hour | rounded average |
 | Clothing / electronics | 15 kg / item, 100 kg / device | rounded averages |
@@ -159,7 +171,8 @@ to a year (×12, ×52). The emission factors are rounded public averages:
 **Rating bands (per person per year):** Low < 2 t (in line with the Paris Agreement targets) ·
 Moderate 2–4.7 t (below the world average) · High 4.7–10 t · Very high > 10 t.
 
-Change the constants in `CarbonCalculator.php` to match your country.
+To add a country, add an entry to `CarbonCalculator::COUNTRIES`. The form, validation and About page pick it up automatically.
+Results saved without a country use the "Other (world)" factors.
 
 ## Security
 
@@ -181,11 +194,14 @@ Change the constants in `CarbonCalculator.php` to match your country.
 - **Unit tests** (`tests/Unit/CarbonCalculatorTest.php`): check the formulas and rating bands against hand-calculated values.
 - **Feature tests** (`tests/Feature/CalculatorFlowTest.php`): run the full HTTP flow, check that invalid
   input is rejected and that other visitors can't see a result.
-- They run on in-memory SQLite with `RefreshDatabase`. Current result: **7 tests, 46 assertions, all passing**.
+- A unit test checks the electricity, diesel and motorbike numbers for each country, and a feature test rejects an unknown country.
+- They run on in-memory SQLite with `RefreshDatabase`. Current result: **8 tests, 57 assertions, all passing**.
 
 ## Limitations
 
-- Emission factors are global or UK/US averages, not country-specific.
+- Only electricity, diesel, motorbike and the national average change by country. Transit, flights, shopping and
+  waste use the same UK/US-based factors everywhere.
+- The Indonesian diesel and motorbike factors are derived estimates (fuel blend and typical bike fuel economy), not official figures.
 - Times are shown in UTC.
 - There are no accounts, so history is tied to one browser's cookie.
 
@@ -197,6 +213,9 @@ Change the constants in `CarbonCalculator.php` to match your country.
 - PHPUnit documentation: https://docs.phpunit.de/
 - XAMPP: https://www.apachefriends.org/
 - US EPA Carbon Footprint Calculator: https://www.epa.gov/ghgemissions/carbon-footprint-calculator
+- US EPA eGRID: https://www.epa.gov/egrid
+- Ember, Indonesia electricity data: https://ember-energy.org/countries-and-regions/indonesia/
+- Our World in Data, CO₂ per capita: https://ourworldindata.org/co2-emissions
 - UK Government GHG Conversion Factors 2023 (DEFRA): https://www.gov.uk/government/publications/greenhouse-gas-reporting-conversion-factors-2023
 - IEA Emissions Factors: https://www.iea.org/data-and-statistics/data-product/emissions-factors-2024
 - OWASP Secure Headers Project: https://owasp.org/www-project-secure-headers/

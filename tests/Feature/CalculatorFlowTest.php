@@ -15,6 +15,7 @@ class CalculatorFlowTest extends TestCase
         return $this->post('/calculator', $extra + [
             'categories' => ['household', 'transport'],
             'household_size' => 2,
+            'country' => 'id',
             'electricity_kwh' => 200,
             'car_km_week' => 100,
             'car_km_per_litre' => 10,
@@ -28,7 +29,8 @@ class CalculatorFlowTest extends TestCase
         $this->get('/about')->assertOk()->assertSee('Background')->assertSee('Very high');
         $this->get('/calculator')->assertOk();
         $this->get('/calculator/form?categories[]=transport')->assertOk()
-            ->assertSee('Distance by car')->assertSee('name="_token"', false);
+            ->assertSee('Distance by car')->assertSee('name="_token"', false)
+            ->assertSee('United Kingdom')->assertSee('United States');
 
         $response = $this->submit();
         $calc = Calculation::sole();
@@ -38,6 +40,7 @@ class CalculatorFlowTest extends TestCase
         $this->withCookie('visitor_id', $visitor)->get("/results/{$calc->id}")
             ->assertOk()->assertSee('Household energy')->assertSee('Transport')
             ->assertSee('Is this fine or bad?')->assertSee('gauge-marker', false)
+            ->assertSee('of the Indonesia average (2.6 t)')
             ->assertHeader('X-Frame-Options', 'DENY');
         $this->withCookie('visitor_id', $visitor)->get("/results/{$calc->id}/recommendations")
             ->assertOk()->assertSee('Keep your car maintained');
@@ -60,6 +63,7 @@ class CalculatorFlowTest extends TestCase
     {
         $this->submit(['electricity_kwh' => -5])->assertSessionHasErrors('electricity_kwh');
         $this->submit(['categories' => ['hacking']])->assertSessionHasErrors('categories.0');
+        $this->submit(['country' => 'mars'])->assertSessionHasErrors('country');
         $this->get('/calculator/form')->assertSessionHasErrors('categories');
         $this->assertSame(0, Calculation::count());
     }

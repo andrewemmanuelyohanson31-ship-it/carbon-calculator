@@ -26,6 +26,25 @@ class CarbonCalculatorTest extends TestCase
         $this->assertEqualsWithDelta(928.20, $result['others'], 0.01);
     }
 
+    public function test_country_changes_electricity_diesel_and_motorbike_factors(): void
+    {
+        $in = ['categories' => ['household', 'transport'], 'household_size' => 1, 'electricity_kwh' => 100,
+            'car_km_week' => 100, 'car_km_per_litre' => 10, 'car_fuel' => 'diesel', 'motorbike_km_week' => 100];
+        $calc = new CarbonCalculator;
+        // household = 1200 kWh × factor; transport = 520 L diesel × factor / 0.95 + 5200 km × motorbike
+        $expected = [
+            'id' => [816, 520 * 1.74 / 0.95 + 5200 * 0.058],
+            'uk' => [248.4, 520 * 2.68 / 0.95 + 5200 * 0.114],
+            'us' => [447.6, 520 * 2.68 / 0.95 + 5200 * 0.114],
+        ];
+
+        foreach ($expected as $country => [$household, $transport]) {
+            $result = $calc->calculate(['country' => $country] + $in);
+            $this->assertEqualsWithDelta($household, $result['household'], 0.01, $country);
+            $this->assertEqualsWithDelta($transport, $result['transport'], 0.01, $country);
+        }
+    }
+
     public function test_only_chosen_categories_are_calculated(): void
     {
         $result = (new CarbonCalculator)->calculate(['categories' => ['transport']] + $this->input);

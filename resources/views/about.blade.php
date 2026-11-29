@@ -62,11 +62,14 @@
             <table>
                 <thead><tr><th>Activity</th><th>Emission factor</th></tr></thead>
                 <tbody>
-                    <tr><td>Electricity</td><td>{{ $c::ELECTRICITY_KWH }} kg per kWh</td></tr>
+                    <tr><td>Electricity</td><td>@foreach ($c::COUNTRIES as $k)
+                        {{ $k['label'] }}: {{ $k['electricity'] }}@if (! $loop->last) · @endif @endforeach kg per kWh</td></tr>
                     <tr><td>Natural gas</td><td>{{ $c::NATURAL_GAS_M3 }} kg per m³</td></tr>
                     <tr><td>LPG</td><td>{{ $c::LPG_KG }} kg per kg</td></tr>
-                    <tr><td>Car — petrol / diesel</td><td>{{ $c::FUEL_LITRE['petrol'] }} / {{ $c::FUEL_LITRE['diesel'] }} kg per litre (+5% for other gases)</td></tr>
-                    <tr><td>Motorbike</td><td>{{ $c::MOTORBIKE_KM }} kg per km</td></tr>
+                    <tr><td>Car — petrol / diesel</td><td>{{ $c::FUEL_LITRE['petrol'] }} / {{ $c::FUEL_LITRE['diesel'] }} kg per litre
+                        ({{ $c::COUNTRIES['id']['diesel'] }} in Indonesia, where Biosolar is part biodiesel), +5% for other gases</td></tr>
+                    <tr><td>Motorbike</td><td>{{ $c::COUNTRIES['uk']['motorbike'] }} kg per km
+                        ({{ $c::COUNTRIES['id']['motorbike'] }} in Indonesia, where most bikes are 110–150 cc)</td></tr>
                     <tr><td>Bus / train</td><td>{{ $c::BUS_KM }} / {{ $c::TRAIN_KM }} kg per km</td></tr>
                     <tr><td>Flying</td><td>{{ $c::FLIGHT_HOUR }} kg per hour</td></tr>
                     <tr><td>New clothing item</td><td>{{ $c::CLOTHING_ITEM }} kg each</td></tr>
