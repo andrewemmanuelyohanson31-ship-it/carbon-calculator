@@ -4,7 +4,11 @@
 
 @section('content')
     <h1>Calculation history</h1>
-    <p class="lead">Your past results are saved in this browser only — nobody else can see them.</p>
+    @auth
+        <p class="lead">Your past results are saved to your account, so you can see them on any device.</p>
+    @else
+        <p class="lead">Your past results are saved in this browser only. <a href="{{ route('login') }}">Log in</a> or <a href="{{ route('register') }}">create an account</a> (optional) to keep them on every device.</p>
+    @endauth
 
     @if ($calculations->isEmpty())
         <div class="card empty">

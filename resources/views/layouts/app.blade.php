@@ -15,6 +15,14 @@
                 <a href="{{ route('calculator.choose') }}" @class(['active' => request()->routeIs('calculator.*')])>Calculator</a>
                 <a href="{{ route('history') }}" @class(['active' => request()->routeIs('history')])>History</a>
                 <a href="{{ route('about') }}" @class(['active' => request()->routeIs('about')])>About</a>
+                @auth
+                    <form method="POST" action="{{ route('logout') }}" class="nav-form">
+                        @csrf
+                        <button type="submit" class="link-btn">Log out ({{ Str::limit(auth()->user()->name, 16) }})</button>
+                    </form>
+                @else
+                    <a href="{{ route('login') }}" @class(['active' => request()->routeIs('login', 'register')])>Log in</a>
+                @endauth
             </nav>
         </div>
     </header>

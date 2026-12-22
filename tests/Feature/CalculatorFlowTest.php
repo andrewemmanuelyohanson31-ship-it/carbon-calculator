@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Calculation;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -66,5 +67,53 @@ class CalculatorFlowTest extends TestCase
         $this->submit(['country' => 'mars'])->assertSessionHasErrors('country');
         $this->get('/calculator/form')->assertSessionHasErrors('categories');
         $this->assertSame(0, Calculation::count());
+    }
+
+    public function test_login_is_optional_and_claims_anonymous_results(): void
+    {
+        $visitor = $this->submit()->getCookie('visitor_id')->getValue();
+        $calc = Calculation::sole();
+        $this->get('/login')->assertOk()->assertSee('optional');
+
+        $user = User::factory()->create(['password' => 'secret-pass-1']);
+        $this->withCookie('visitor_id', $visitor)
+            ->post('/login', ['email' => $user->email, 'password' => 'secret-pass-1'])
+            ->assertRedirect('/history');
+
+        $this->assertSame($user->id, $calc->fresh()->user_id);
+        $this->get("/results/{$calc->id}")->assertOk();
+        $this->get('/history')->assertOk()->assertSee(number_format($calc->total_kg / 1000, 2));
+
+        // logged in: new results belong to the account
+        $this->submit();
+        $this->assertSame(2, Calculation::where('user_id', $user->id)->count());
+
+        // after logout the cookie alone no longer opens claimed results
+        $this->post('/logout')->assertRedirect('/');
+        $this->withCookie('visitor_id', $visitor)->get("/results/{$calc->id}")->assertNotFound();
+        $this->withCookie('visitor_id', $visitor)->get('/history')->assertSee('No calculations yet');
+    }
+
+    public function test_register_and_other_users_cannot_see_results(): void
+    {
+        $this->post('/register', ['name' => 'Dru', 'email' => 'a@b.test', 'password' => 'password123', 'password_confirmation' => 'password123'])
+            ->assertRedirect('/history');
+        $this->post('/logout');
+        $this->post('/register', ['name' => 'X', 'email' => 'x@b.test', 'password' => 'password123', 'password_confirmation' => 'nope'])
+            ->assertSessionHasErrors('password');
+        $this->post('/login', ['email' => 'a@b.test', 'password' => 'password123']);
+        $this->assertAuthenticated();
+        $this->assertDatabaseHas('users', ['name' => 'Dru', 'email' => 'a@b.test']);
+        $this->assertNotSame('password123', User::firstWhere('email', 'a@b.test')->password); // stored hashed
+        $this->submit();
+        $calc = Calculation::sole();
+        $this->assertSame(User::firstWhere('email', 'a@b.test')->id, $calc->user_id);
+        $this->post('/logout');
+
+        $other = User::factory()->create();
+        $this->actingAs($other)->get("/results/{$calc->id}")->assertNotFound();
+        $this->post('/logout');
+        $this->post('/login', ['email' => 'a@b.test', 'password' => 'wrong'])->assertSessionHasErrors('email');
+        $this->assertGuest();
     }
 }

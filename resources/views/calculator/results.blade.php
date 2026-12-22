@@ -48,6 +48,10 @@
         <p class="muted">Only the categories you chose are included. Calculated {{ $calc->created_at->format('d M Y, H:i') }}.</p>
     </section>
 
+    @guest
+        <p class="muted"><a href="{{ route('login') }}">Log in</a> or <a href="{{ route('register') }}">create an account</a> to keep this result in your history on every device. Optional.</p>
+    @endguest
+
     <div class="actions">
         <a href="{{ route('calculator.choose') }}" class="btn btn-ghost">Start over</a>
         <a href="{{ route('recommendations', $calc) }}" class="btn">See how to reduce it</a>

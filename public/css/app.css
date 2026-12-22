@@ -110,6 +110,11 @@ input[type=number], select {
     font: inherit;
     background: #fff;
 }
+input.text-input { width: 100%; max-width: 360px; padding: .55rem .7rem; border: 1px solid var(--line); border-radius: 8px; font: inherit; background: #fff; }
+.auth-card { max-width: 440px; }
+.nav-form { display: inline; margin-left: 1.25rem; }
+.link-btn { background: none; border: 0; padding: 0; font: inherit; color: var(--muted); cursor: pointer; }
+.link-btn:hover { color: var(--text); }
 input[aria-invalid=true] { border-color: var(--error); }
 .checks { display: flex; flex-wrap: wrap; gap: 1.25rem; }
 .checks label { font-weight: 400; display: flex; gap: .4rem; align-items: center; }

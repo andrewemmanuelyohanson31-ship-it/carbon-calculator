@@ -101,7 +101,8 @@
         <h2>Privacy &amp; limitations</h2>
         <ul>
             <li>No account is needed. Your results are linked to a random ID stored in this browser,
-                so only you can see them. Clearing your cookies starts a new history.</li>
+                so only you can see them. Clearing your cookies starts a new history. You can optionally log in
+                to keep your history on every device.</li>
             <li>Results are <strong>estimates</strong> based on average factors. Real emissions depend on your
                 country's electricity grid, your vehicle, and how products were made.</li>
             <li>Only the categories you choose are counted, so a single category gives a lower total

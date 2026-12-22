@@ -203,7 +203,7 @@ Results saved without a country use the "Other (world)" factors.
   waste use the same UK/US-based factors everywhere.
 - The Indonesian diesel and motorbike factors are derived estimates (fuel blend and typical bike fuel economy), not official figures.
 - Times are shown in UTC.
-- There are no accounts, so history is tied to one browser's cookie.
+- Accounts are optional; without one, history is tied to one browser's cookie.
 
 ## References
 

@@ -61,6 +61,7 @@ class CalculatorController extends Controller
         $breakdown = $this->calculator->calculate($data);
         $calculation = Calculation::create([
             'visitor_id' => $visitorId,
+            'user_id' => $request->user()?->id,
             'household_size' => $data['household_size'],
             'inputs' => $data,
             'breakdown' => $breakdown,
@@ -98,8 +99,8 @@ class CalculatorController extends Controller
         $visitorId = $this->visitorId($request);
 
         return view('calculator.history', [
-            'calculations' => $visitorId
-                ? Calculation::where('visitor_id', $visitorId)->latest()->paginate(10)
+            'calculations' => $request->user() || $visitorId
+                ? Calculation::ownedBy($request->user(), $visitorId)->latest()->paginate(10)
                 : collect(),
             'labels' => CarbonCalculator::CATEGORIES,
             'calculator' => $this->calculator,
@@ -116,6 +117,10 @@ class CalculatorController extends Controller
     // 404 instead of 403 so other people's result IDs can't be confirmed to exist
     private function authorizeOwner(Request $request, Calculation $calculation): void
     {
-        abort_unless($calculation->visitor_id === $this->visitorId($request), 404);
+        $owned = $calculation->user_id !== null
+            ? $calculation->user_id === $request->user()?->id
+            : $calculation->visitor_id === $this->visitorId($request);
+
+        abort_unless($owned, 404);
     }
 }
